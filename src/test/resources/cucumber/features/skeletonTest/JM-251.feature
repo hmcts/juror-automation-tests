@@ -82,6 +82,7 @@ Feature: JM-251
 
 	@JurorTransformationMulti @NewSchemaConverted
 	Scenario Outline: Test to create a new pool of jurors to be summoned for jury duty as a court officer
+		
 		Given I am on "Bureau" "test"
 
 		And I log in as "<user>"
