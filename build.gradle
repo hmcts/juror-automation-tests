@@ -48,7 +48,7 @@ jacoco {
 ext {
   cucumberVersion = '7.34.9'
   courgetteVersion = '6.22.0'
-  jacksonVersion = '2.18.9'
+  jacksonVersion = '2.23.0'
   junitJupiterVersion = '5.14.5'
   log4j2Version = '2.26.1'
   seleniumVersion = '4.53.0'
