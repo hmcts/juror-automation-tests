@@ -4,7 +4,7 @@ Feature: Bureau Functionality - NEW
 @RegressionSingle
 Scenario Outline: Your Work
 
-	Given I am on "Public" "ithc"
+	Given I am on "Public" "<environment>"
 
 	Given a bureau owned pool is created with jurors
 		| court | juror_number  		| pool_number		| att_date_weeks_in_future	| owner |
@@ -42,21 +42,21 @@ Scenario Outline: Your Work
 	#update response to have been received 6 days ago
 	Given the "DATE_RECEIVED" for juror "<juror_number_one>" is set to "-2 mondays time" new schema
 
-	Given I am on "Public" "ithc"
+	Given I am on "Public" "<environment>"
 
 	# Submit response in pool
 	Given I have submitted a first party English straight through response
 		| part_no				| pool_number		| last_name			| postcode	| email 	|
 		| <juror_number_two>	| <pool_number_two>	| <last_name_two>	| CH1 2AN	| a@a.com	|
 
-	Given I am on "Public" "ithc"
+	Given I am on "Public" "<environment>"
 
 	# Submit response in pool
 	Given I have submitted a first party English straight through response
 		| part_no				| pool_number			| last_name			| postcode	| email 	|
 		| <juror_number_three>	| <pool_number_three>	| <last_name_three>	| CH1 2AN	| a@a.com	|
 
-	Given I am on "Public" "ithc"
+	Given I am on "Public" "<environment>"
 
 	Given I have submitted a first party English straight through response
 		| part_no				| pool_number		| last_name			| postcode	| email 	|
@@ -64,7 +64,7 @@ Scenario Outline: Your Work
 
 	Given auto straight through processing has been enabled new schema
 
-	Given I am on "Bureau" "ithc"
+	Given I am on "Bureau" "<environment>"
 	And I log in as "CPASS"
 
 	When I click on the "Assign Replies" link
@@ -72,7 +72,7 @@ Scenario Outline: Your Work
 	And I do not see any links on the page that open to a new page without an alt text
 	And I click on the "Sign out" link
 
-	Given I am on "Bureau" "ithc"
+	Given I am on "Bureau" "<environment>"
 	And I log in as "ARAMIS1"
 	And I see "Summons replies" on the page
 	And I see "Your work" on the page
@@ -208,7 +208,7 @@ Scenario Outline: Your Work
 
 	And I click on the "Sign out" link
 
-	Given I am on "Bureau" "ithc"
+	Given I am on "Bureau" "<environment>"
 	And I log in as "SHREWSBURY"
 
 	#this will only be seen by the court now
@@ -227,8 +227,8 @@ Scenario Outline: Your Work
 	Then I see "Completed" on the page
 
 Examples:
-	| juror_number_one	| juror_number_two	| juror_number_three	| juror_number_four	| pool_number_one 	| pool_number_two | pool_number_three | last_name_one 	| last_name_two	| last_name_three	| last_name_four| postcode 	|
-	| 045200234			| 045200235			| 045200236				| 045200237			| 452300214 		| 452300215	      | 452300216         | LNAMEONE		| LNAMETWO 		| LNAMETHREE		| LNAMEFOUR		| CH1 2AN	|
+	| environment | juror_number_one	| juror_number_two	| juror_number_three	| juror_number_four	| pool_number_one 	| pool_number_two | pool_number_three | last_name_one 	| last_name_two	| last_name_three	| last_name_four| postcode 	|
+	| test 		  | 045200234			| 045200235			| 045200236				| 045200237			| 452300214 		| 452300215	      | 452300216         | LNAMEONE		| LNAMETWO 		| LNAMETHREE		| LNAMEFOUR		| CH1 2AN	|
 
 @RegressionSingle
 Scenario Outline: Edit Response
@@ -321,7 +321,7 @@ Examples:
 @RegressionSingle
 Scenario Outline: Search as Team Member
 
-	Given I am on "Public" "demo"
+	Given I am on "Public" "ithc"
 
 	Given "ARAMIS1" has court 9 set as "457"
 

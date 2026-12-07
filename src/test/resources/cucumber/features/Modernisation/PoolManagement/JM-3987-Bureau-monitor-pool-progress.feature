@@ -1,9 +1,9 @@
 Feature: JM-3987 Monitor Pools Progress
 
   @JurorTransformation
-  Scenario: Test to show nil pools on the summoning progress screen
+  Scenario Outline: Test to show nil pools on the summoning progress screen
 
-    Given I am on "Bureau" "ithc"
+    Given I am on "Bureau" "<environment>"
 
     And I log in as "MODTESTCOURT"
     And I navigate to the pool request screen
@@ -16,7 +16,7 @@ Feature: JM-3987 Monitor Pools Progress
     And I make a note of the pool number
     And I click the create nil pool confirmation button
 
-    Given I am on "Bureau" "ithc"
+    Given I am on "Bureau" "<environment>"
     And I log in as "MODTESTBUREAU"
     And I navigate to the pool request screen
     And I navigate to the pool summoning progress screen
@@ -30,6 +30,10 @@ Feature: JM-3987 Monitor Pools Progress
     And I see "Nil pool" on the page
     And I can see the newly created pool
     And I clear down the data for all the pools I created for this test new schema
+
+    Examples:
+      | environment |
+      | ithc        |
 
   @JurorTransformation
   Scenario Outline: Test to show the no pools requested message is displayed in weeks with no pools
@@ -150,7 +154,7 @@ Feature: JM-3987 Monitor Pools Progress
 
     Examples:
       |user			  | pool_number    | juror_number | environment |
-      |MODTESTBUREAU  | 415367341      | 041582941    | demo        |
+      |MODTESTBUREAU  | 415367341      | 041582941    | ithc        |
 
   @JurorTransformation @Bureau
   Scenario Outline: Test to show all 8 weeks are populated when an active pool exist for that week
@@ -172,7 +176,7 @@ Feature: JM-3987 Monitor Pools Progress
 
     And I log in as "<user>"
     And I navigate to the pool request screen
-    And I have deleted all holidays new schema
+    Given I have deleted all holidays new schema
 
     And I navigate to the pool summoning progress screen
     And I see the summoning progress page banner
@@ -195,4 +199,4 @@ Feature: JM-3987 Monitor Pools Progress
 
     Examples:
       | environment | user          | pool_number1 | pool_number2 | pool_number3 | pool_number4 | pool_number5 | pool_number6 | pool_number7 | pool_number8 | juror_number1 | juror_number2 | juror_number3 | juror_number4 | juror_number5 | juror_number6 | juror_number7 | juror_number8 |
-      | demo        | MODTESTBUREAU | 415377224    | 415377225    | 415377226    | 415377227    | 415377228    | 415377229    | 415377231    | 415377232    | 041582861     | 041582862     | 041582863     | 041582864     | 041582865     | 041582866     | 041582867     | 041582868     |
+      | test        | MODTESTBUREAU | 415377224    | 415377225    | 415377226    | 415377227    | 415377228    | 415377229    | 415377231    | 415377232    | 041582861     | 041582862     | 041582863     | 041582864     | 041582865     | 041582866     | 041582867     | 041582868     |

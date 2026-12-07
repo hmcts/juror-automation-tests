@@ -10,7 +10,6 @@ Scenario: DBD Dashboard
 
 	Then I see "/digital-by-default/dashboard" in the URL
 	And I see "Performance dashboard" on the page
-	And I see "* At the last data refresh, this cohort was summoned within the last 6 weeks. Its response rate may still increase because of the lag between jurors being summoned and responding." on the page
 
 	And I see "View data by" on the page
 	Then I see "Select time range A" on the page
@@ -32,6 +31,7 @@ Scenario: DBD Dashboard
 	And I select "Last 12 months" from the "Time period" dropdown
 	And I press the "Submit" button
 
+	And I see "* At the last data refresh, this cohort was summoned within the last 6 weeks. Its response rate may still increase because of the lag between jurors being summoned and responding." on the page
 	Then I see "Response rates by month jurors were summoned" on the page
 	And I see "Total responses by court" on the page
 	And I see "Response type by court" on the page

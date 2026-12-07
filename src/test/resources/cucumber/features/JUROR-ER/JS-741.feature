@@ -38,7 +38,7 @@ Scenario Outline: Send Reminders - Bulk
     And I click on the "Send email reminder" link
     And I see "Are you sure you want to send an email reminder?" on the page
     And I click the yes send reminder button
-    And I see "Email reminder sent." on the page
+    And I see "Email reminder sent" on the page
     Then I check reminder has been sent to LA
 
     Examples:
