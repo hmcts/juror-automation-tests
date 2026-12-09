@@ -3,15 +3,18 @@ Feature: Bureau Auto Allocation of Responses
 #	Test commented out as bureau edit links disabled
 #@RegressionSingle @JDB-3761 
 Scenario Outline: 1. Edit Juror Details on PENDING ALLOCATION
-	Given I am on "Public" "juror-test02"
+
+	Given I am on "Public" "ithc"
+
 	Given auto straight through processing has been disabled new schema
-	Given the juror numbers have not been processed
-		| part_no 	| pool_no 	| owner |
-		| <part_no> |457170401	| 400 	|
+
+	Given a bureau owned pool is created with jurors
+		| court |juror_number  | pool_number| att_date_weeks_in_future	| owner |
+		| 457   |<juror_number>| <pool_no>	| 5				            | 400	|
 	
 	# Set part_no pool to not be urgent
 	
-	Given "<juror_number>" has "RET_DATE" as "5 mondays time"
+	Given "<juror_number>" has "NEXT_DATE" as "5 mondays time" new schema
 
 	And juror "<juror_number>" has "LAST_NAME" as "<last_name>" new schema
 	And juror "<juror_number>" has "POSTCODE" as "<postcode>" new schema
@@ -19,10 +22,10 @@ Scenario Outline: 1. Edit Juror Details on PENDING ALLOCATION
 	# Submit response in pool
 	
 	Given I have submitted a first party English straight through response
-		| part_no	|pool_number| last_name		|postcode	| email |
-		|<part_no>	|<pool_no>	| <last_name>	|CH1 2AN	|a@a.com|
+		| part_no	 	| pool_number	| last_name		| postcode	| email 	|
+		| <juror_number>| <pool_no>		| <last_name>	| CH1 2AN	| a@a.com	|
 
-	Given I am on "Bureau" "juror-test02"
+	Given I am on "Bureau" "ithc"
 	And I log in as "CPASS"
 	
 	#check response is pending allocation
@@ -30,7 +33,7 @@ Scenario Outline: 1. Edit Juror Details on PENDING ALLOCATION
 	And I click on the "Search" link
 	And I set "Juror number" to "<juror_number>"
 	And I press the "Search" button
-	Then I see "TO DO" in the same row as "<juror_number>"
+	Then I see "To do" in the same row as "<juror_number>"
 	
 	#edit Juror's name
 	
@@ -50,8 +53,8 @@ Scenario Outline: 1. Edit Juror Details on PENDING ALLOCATION
 	Then I see "CPASS" in the same row as "<juror_number>"
 
 Examples:
-	|part_no	|pool_no 	|last_name 			|postcode 	|
-	|645700182	|457170401 	|LNAMEONEFIVEFOUR 	|CH1 2AN	|
+	| juror_number	| pool_no 	| last_name 		| postcode 	|
+	| 645700182		| 457170401 | LNAMEONEFIVEFOUR 	| CH1 2AN	|
 
 #	Test commented out as bureau edit links disabled
 #@RegressionSingle @JDB-3761 

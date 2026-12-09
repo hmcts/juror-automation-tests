@@ -1,0 +1,125 @@
+name: Dependency Check
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'config/owasp/**'
+      - '.github/workflows/dependency-check.yml'
+      - '.github/scripts/dependency_check_summary.py'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'config/owasp/**'
+      - '.github/workflows/dependency-check.yml'
+      - '.github/scripts/dependency_check_summary.py'
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  scan:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set the advisory database cache prefix and date
+        id: cache-key
+        shell: bash
+        run: |
+          scanner_version=$(sed -nE "s/^[[:space:]]*id[[:space:]]+['\"]org\.owasp\.dependencycheck['\"][[:space:]]+version[[:space:]]+['\"]([0-9][0-9A-Za-z.-]*)['\"].*$/\1/p" build.gradle)
+          if [[ -z "$scanner_version" || "$scanner_version" == *$'\n'* ]]; then
+            printf '::error::Expected one fixed OWASP Dependency-Check plugin version in build.gradle.\n'
+            exit 1
+          fi
+          printf 'prefix=dependency-check-%s-%s@\ndate=%s\n' "$RUNNER_OS" "$scanner_version" "$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the advisory database
+        id: advisory-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.gradle/dependency-check-data
+          key: ${{ steps.cache-key.outputs.prefix }}${{ steps.cache-key.outputs.date }}
+          restore-keys: ${{ steps.cache-key.outputs.prefix }}
+
+      - name: Scan dependencies and report the result
+        id: scan
+        shell: bash
+        env:
+          ADVISORY_CACHE_KEY: ${{ steps.advisory-cache.outputs.cache-matched-key }}
+          ADVISORY_CACHE_PREFIX: ${{ steps.cache-key.outputs.prefix }}
+          SCAN_DATE: ${{ steps.cache-key.outputs.date }}
+          DEPENDENCY_CHECK_REPORT_DIR: ${{ runner.temp }}/dependency-check
+          NVD_API_KEY: ${{ github.ref == 'refs/heads/master' && secrets.NVD_API_KEY || '' }}
+        run: |
+          mkdir -p "$DEPENDENCY_CHECK_REPORT_DIR"
+          if [[ "$GITHUB_REF" != refs/heads/master ]]; then
+            cache_date=${ADVISORY_CACHE_KEY#"$ADVISORY_CACHE_PREFIX"}
+            yesterday=$(date -u -d "$SCAN_DATE yesterday" +%F)
+            if [[ "$cache_date" == "$SCAN_DATE" || "$cache_date" == "$yesterday" ]]; then
+              export DEPENDENCY_CHECK_CACHED_DATA_ONLY=true
+              printf 'Using the master advisory cache from %s UTC.\n' "$cache_date"
+            fi
+          fi
+          if [[ "${DEPENDENCY_CHECK_CACHED_DATA_ONLY:-}" != true && -z "$NVD_API_KEY" ]]; then
+            export DEPENDENCY_CHECK_NVD_FEED_URL='https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz'
+            printf 'Updating from the public NVD bulk feed.\n'
+          fi
+          set +e
+          ./gradlew --no-daemon --no-configuration-cache --console=plain dependencyCheckAnalyze 2>&1 \
+            | tee "$DEPENDENCY_CHECK_REPORT_DIR/gradle.log"
+          scan_status=${PIPESTATUS[0]}
+          set -e
+          unset NVD_API_KEY
+          python3 .github/scripts/dependency_check_summary.py "$scan_status" \
+            "$DEPENDENCY_CHECK_REPORT_DIR/gradle.log" "$DEPENDENCY_CHECK_REPORT_DIR/dependency-check-report.json" \
+            | tee "$DEPENDENCY_CHECK_REPORT_DIR/scan-summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload dependency scan evidence
+        if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: dependency-check-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/dependency-check/dependency-check-report.html
+            ${{ runner.temp }}/dependency-check/dependency-check-report.json
+            ${{ runner.temp }}/dependency-check/scan-summary.md
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Save the advisory database
+        if: >-
+          ${{ !cancelled() && github.ref == 'refs/heads/master' &&
+          steps.advisory-cache.outputs.cache-hit != 'true' &&
+          (steps.scan.outputs.result == 'passed' || steps.scan.outputs.result == 'blocking-findings') }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.gradle/dependency-check-data
+          key: ${{ steps.advisory-cache.outputs.cache-primary-key }}

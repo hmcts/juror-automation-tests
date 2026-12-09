@@ -1,8 +1,9 @@
 Feature: JM-7902
 
-  @JurorTransformationMulti @NewSchemaConverted
+  @JurorTransformationMulti
   Scenario Outline: As a Satellite court user I want to be able to click the change link on an attendance
-    Given I am on "Bureau" "ithc"
+
+    Given I am on "Bureau" "<environment>"
 
     Given a bureau owned pool is created with jurors
       | court | juror_number  	    | pool_number	    | att_date_weeks_in_future	| owner |
@@ -25,7 +26,7 @@ Feature: JM-7902
     And I press the "Continue" button
     And I see "Juror record updated: Reassigned to pool" on the page
 
-    Given I am on "Bureau" "ithc"
+    Given I am on "Bureau" "<environment>"
 
     And I Confirm all the data in the record attendance table is cleared
     And I log in as "<user>" selecting court "462"
@@ -51,8 +52,6 @@ Feature: JM-7902
     And I see "Enter check out time" on the page
     And I see "Delete attendance and mark as absent" on the page
 
-
-
     Examples:
-      |user			| juror_number1  | pool_number|
-      |MODTESTCOURT | 041564399      | 415314611  |
+      |user			| juror_number1  | pool_number| environment |
+      |MODTESTCOURT | 041564399      | 415314611  | test        |

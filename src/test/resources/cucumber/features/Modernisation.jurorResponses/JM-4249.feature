@@ -10,8 +10,10 @@ Feature: JM-4249 Edit Juror Record as Bureau User
       | 415   | <juror_number> 	    | <pool_number>     | 5				            | 400	|
 
     And I log in as "<user>"
+    And I see "Juror" on the page
     When the user searches for juror record "<juror_number>" from the global search bar
     And I record a happy path paper summons response and process now
+    And I see "Juror" on the page
     When the user searches for juror record "<juror_number>" from the global search bar
 
     And I click on the "Juror details" link
@@ -59,6 +61,13 @@ Feature: JM-4249 Edit Juror Record as Bureau User
     And I set "What help does this juror need at court" to "Nutritional Guidance"
     And I press the "Save" button
     And I see "Testing Test" on the page
+
+    And I click on the "Juror details" link
+    And I click on the "Add or change" link
+    And I set "Email (optional)" to ""
+    And I press the "Save" button
+
+    Then on "JUROR_MOD" . "JUROR" I see "H_EMAIL" is null where "JUROR_NUMBER" is "<juror_number>"
 
     Examples:
       | juror_number  | pool_number | user          |

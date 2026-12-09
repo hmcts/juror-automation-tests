@@ -17,6 +17,7 @@ Scenario Outline: submit responses which are auto processed
 
 	And juror "<juror_number2>" has "LAST_NAME" as "<last_name>" new schema
 	And juror "<juror_number2>" has "POSTCODE" as "<postcode>" new schema
+	And I update "<juror_number2>" to set them up for digital by default
 
 	And juror "<juror_number3>" has "LAST_NAME" as "<last_name>" new schema
 	And juror "<juror_number3>" has "POSTCODE" as "<postcode>" new schema
@@ -326,6 +327,10 @@ Scenario Outline: submit responses which are auto processed
 	And I see "AUTO" in the same row as "<juror_number3>"
 	Then I see "Completed" in the same row as "<juror_number4>"
 	And I see "AUTO" in the same row as "<juror_number4>"
+
+	When I search for juror "<juror_number3>"
+	And I click on the "Juror details" link
+	Then I see "Paper" in the same row as "Communication preference"
 	
 	Then on "JUROR_MOD" . "JUROR_POOL" I see "STATUS" is "2" where "juror_number" is "<juror_number1>"
 	Then on "JUROR_MOD" . "JUROR_POOL" I see "USER_EDTQ" is "AUTO" where "juror_number" is "<juror_number1>"
@@ -1059,7 +1064,7 @@ Scenario Outline: Check that when Address4 is changed from (null), the response 
 	
 Examples:
 	| juror_number	| last_name			| postcode	| pool_number	| environment |
-	| 045200216		| LNAMEONEONEEIGHT	| SA1 4PF	| 452300201		| test        |
+	| 045200216		| LNAMEONEONEEIGHT	| SA1 4PF	| 452300201		| ithc        |
 
 @Regression @Bureau
 Scenario Outline: Check that when Address5 is changed from (null), the response is not auto processed
