@@ -4,6 +4,7 @@ properties([
     choice(choices: ['chrome', 'firefox', 'msedge'], name: 'Browser'),
     // Default to using 'stg' and only run smoketest by default
     choice(choices: ['ithc', 'test', 'demo', 'stg'], name: 'EnvironmentChoice'),
+    string(name: 'ChromeDriverRecoveryRun', defaultValue: '', description: 'GitHub recovery workflow run ID for a queued ChromeDriver retry'),
     booleanParam(name: 'runExpenses', defaultValue: false, description: 'Include Expenses tests'),
     booleanParam(name: 'runFeatures', defaultValue: false, description: 'Include Features tests'),
     booleanParam(name: 'runJurorTransformation', defaultValue: false, description: 'Include JurorTransformation tests'),
@@ -83,10 +84,29 @@ def setBuildName() {
 
 def branchesToSync = ['nightly-dev']
 
+String recoveryRun = params.ChromeDriverRecoveryRun?.trim()
+String recoveryRevision = null
+boolean trustedRecoveryBranch = (env.BRANCH_NAME in ['master', 'nightly-dev']) && !env.CHANGE_ID
+if (recoveryRun) {
+  if (!trustedRecoveryBranch || params.Browser != 'chrome' || !(recoveryRun ==~ /[1-9][0-9]{0,19}/)) {
+    error('ChromeDriver retries require a valid workflow run ID on a trusted Chrome build.')
+  }
+  stage('Wait for ChromeDriver recovery') {
+    def recovery = evaluate(readTrusted('ci/jenkins-chromedriver-retry.groovy'))
+    recoveryRevision = recovery.awaitMergedRevision(recoveryRun, env.BRANCH_NAME)
+  }
+  if (!recoveryRevision) {
+    currentBuild.result = 'NOT_BUILT'
+    return
+  }
+}
+
 withNightlyPipeline(type, product, component, 600) {
   currentBuild.displayName = "#${BUILD_NUMBER} - ${params.EnvironmentChoice}"
   loadVaultSecrets(secrets)
-  syncBranchesWithMaster(branchesToSync)
+  if (!recoveryRevision) {
+    syncBranchesWithMaster(branchesToSync)
+  }
   enableFullFunctionalTest(600)
   enableSlackNotifications('#juror-build-notices')
 
@@ -104,6 +124,36 @@ withNightlyPipeline(type, product, component, 600) {
   env.runShakedown = params.runShakedown
 
   setBuildName()
+
+  if (recoveryRevision) {
+    afterSuccess('checkout') {
+      steps.load('ci/jenkins-chromedriver.groovy').checkoutRetryRevision(recoveryRevision)
+    }
+  } else if (trustedRecoveryBranch && env.envDriver == 'chrome') {
+    before('fullFunctionalTest') {
+      steps.sh '''
+        rm -f build/test-results/functional/TEST-*.xml build/test-results/functionalTest/TEST-*.xml
+        rm -f target/TestRunner_*/cucumber.json
+      '''
+    }
+    afterFailure('fullFunctionalTest') {
+      try {
+        steps.load('ci/jenkins-chromedriver.groovy').dispatchRecovery()
+      } catch (Exception ignored) {
+        steps.echo 'Could not queue ChromeDriver recovery. Check the Jenkins recovery credential, GitHub workflow and job permissions.'
+      }
+    }
+  }
+
+  before('DependencyCheckNightly') {
+    steps.sh '''
+      rm -f build/reports/dependency-check/dependency-check-report.html build/reports/dependency-check/dependency-check-report.json
+      rm -f build/reports/dependency-check-report.html build/reports/dependency-check-report.json
+    '''
+  }
+  afterAlways('DependencyCheckNightly') {
+    steps.archiveArtifacts allowEmptyArchive: true, artifacts: 'build/reports/dependency-check/dependency-check-report.json,build/reports/dependency-check-report.json'
+  }
 
   afterAlways('fullFunctionalTest') {
 
