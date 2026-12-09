@@ -40,6 +40,7 @@ dependencyCheck {
     failOnError = true
     suppressionFile = 'config/owasp/suppressions.xml'
     formats = ['HTML', 'JSON']
+    skipTestGroups = false
     if (providers.environmentVariable('DEPENDENCY_CHECK_CACHED_DATA_ONLY').orNull == 'true') {
         autoUpdate = false
     }
@@ -61,11 +62,13 @@ dependencyCheck {
 
 def verifyDependencyCheckInputs = tasks.register('verifyDependencyCheckInputs') {
     group = 'verification'
-    description = 'Verify that the application classpaths resolve before running Dependency-Check.'
+    description = 'Verify that the main and test classpaths resolve before running Dependency-Check.'
     doLast {
         // Dependency-Check uses lenient resolution and can otherwise skip unavailable artifacts.
         configurations.compileClasspath.resolve()
         configurations.runtimeClasspath.resolve()
+        configurations.testCompileClasspath.resolve()
+        configurations.testRuntimeClasspath.resolve()
     }
 }
 

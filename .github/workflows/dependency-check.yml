@@ -50,30 +50,38 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Date the advisory database cache
-        id: cache-date
-        run: printf 'date=%s\n' "$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - name: Set the advisory database cache prefix and date
+        id: cache-key
+        shell: bash
+        run: |
+          scanner_version=$(sed -nE "s/^[[:space:]]*id[[:space:]]+['\"]org\.owasp\.dependencycheck['\"][[:space:]]+version[[:space:]]+['\"]([0-9][0-9A-Za-z.-]*)['\"].*$/\1/p" build.gradle)
+          if [[ -z "$scanner_version" || "$scanner_version" == *$'\n'* ]]; then
+            printf '::error::Expected one fixed OWASP Dependency-Check plugin version in build.gradle.\n'
+            exit 1
+          fi
+          printf 'prefix=dependency-check-%s-%s@\ndate=%s\n' "$RUNNER_OS" "$scanner_version" "$(date -u +%F)" >> "$GITHUB_OUTPUT"
 
       - name: Restore the advisory database
         id: advisory-cache
         uses: actions/cache/restore@v6
         with:
           path: ~/.gradle/dependency-check-data
-          key: dependency-check-${{ runner.os }}-${{ steps.cache-date.outputs.date }}
-          restore-keys: dependency-check-${{ runner.os }}-
+          key: ${{ steps.cache-key.outputs.prefix }}${{ steps.cache-key.outputs.date }}
+          restore-keys: ${{ steps.cache-key.outputs.prefix }}
 
       - name: Scan dependencies and report the result
         id: scan
         shell: bash
         env:
           ADVISORY_CACHE_KEY: ${{ steps.advisory-cache.outputs.cache-matched-key }}
-          SCAN_DATE: ${{ steps.cache-date.outputs.date }}
+          ADVISORY_CACHE_PREFIX: ${{ steps.cache-key.outputs.prefix }}
+          SCAN_DATE: ${{ steps.cache-key.outputs.date }}
           DEPENDENCY_CHECK_REPORT_DIR: ${{ runner.temp }}/dependency-check
           NVD_API_KEY: ${{ github.ref == 'refs/heads/master' && secrets.NVD_API_KEY || '' }}
         run: |
           mkdir -p "$DEPENDENCY_CHECK_REPORT_DIR"
           if [[ "$GITHUB_REF" != refs/heads/master ]]; then
-            cache_date=${ADVISORY_CACHE_KEY#dependency-check-"$RUNNER_OS"-}
+            cache_date=${ADVISORY_CACHE_KEY#"$ADVISORY_CACHE_PREFIX"}
             yesterday=$(date -u -d "$SCAN_DATE yesterday" +%F)
             if [[ "$cache_date" == "$SCAN_DATE" || "$cache_date" == "$yesterday" ]]; then
               export DEPENDENCY_CHECK_CACHED_DATA_ONLY=true

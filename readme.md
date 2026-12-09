@@ -33,8 +33,9 @@ finding, record the CVE, artifact, resolved version and failing run.
    revision. Scans on `master` use the NVD API when the repository secret
    `NVD_API_KEY` is configured and use the public NVD bulk feed otherwise. Branch
    and PR scans use advisory data from a completed `master` scan today or
-   yesterday in UTC, or refresh directly from the public feed when the cache is
-   missing or older. [GitHub Actions reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
+   yesterday in UTC with the same Dependency-Check version. They refresh
+   directly from the public feed when a matching recent cache is unavailable.
+   [GitHub Actions reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
 
 3. After two unsuccessful attempts, revert the failed edits for that finding and
    keep verified fixes for other findings. Add one exception in
