@@ -1,41 +1,6 @@
 # juror-automation-tools
 Automated test framework for Juror
 
-## ChromeDriver recovery
-
-On `master` and `nightly-dev`, Jenkins starts
-[ChromeDriver recovery](.github/workflows/chromedriver-recovery.yml) when a
-`fullFunctionalTest` failure confirms a Chrome session version mismatch for the
-vendored Linux driver. The dispatch includes the observed versions and Jenkins
-build reference.
-
-The workflow selects a Linux x86-64 driver from Chrome for Testing and proposes
-the binary, license and notices in one PR per version. Review the changes and
-the `ChromeDriver / headless Linux` result on the PR head before merging. The
-check opens a WebDriver session with a matching Chrome build. [ChromeDriver version selection](https://developer.chrome.com/docs/chromedriver/downloads/version-selection)
-
-If a verified recovery already merged after the failed checkout, Actions can
-test that PR revision again and reuse its merge.
-
-One queued Jenkins retry keeps the original browser, environment and effective
-suite choices. It waits up to 24 hours for the verified PR to merge and, on
-`nightly-dev`, for the branch to include that merge. The retry checks its
-checkout before the build proceeds. Use the retry logs to diagnose any remaining
-failure.
-
-### ChromeDriver CI setup
-
-- Configure Jenkins Secret text `juror-chromedriver-workflow-token` with Actions
-  write, Pull requests read and Contents read for `hmcts/juror-automation-tests`.
-  Scope the Jenkins credential to the trusted branch jobs.
-- Jenkins needs the HTTP Request and Pipeline Utility Steps plugins and access to
-  `api.github.com`. GitHub Actions must be allowed to create PRs with
-  `GITHUB_TOKEN`. Normal branch protections and review apply.
-- Use a confirmed mismatch on a trusted Jenkins job for a release check. Verify
-  the checked PR head, then the new Jenkins run's revision and parameters after
-  merge. Check that an unrelated failure and a failed retry end without another
-  recovery dispatch.
-
 ## Dependency CVE remediation
 
 Use [Dependency Check](.github/workflows/dependency-check.yml) for dependency
