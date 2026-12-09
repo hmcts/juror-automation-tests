@@ -158,6 +158,11 @@ withNightlyPipeline(type, product, component, 600) {
       rm -f build/reports/dependency-check-report.html build/reports/dependency-check-report.json
     '''
   }
+  afterFailure('DependencyCheckNightly') {
+    steps.catchError(buildResult: 'SUCCESS', catchInterruptions: false, message: 'Could not publish CVE findings') {
+      steps.load('ci/jenkins-cve-findings.groovy').publishFindings()
+    }
+  }
   afterAlways('DependencyCheckNightly') {
     steps.archiveArtifacts allowEmptyArchive: true, artifacts: 'build/reports/dependency-check/dependency-check-report.json,build/reports/dependency-check-report.json'
   }

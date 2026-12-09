@@ -9,6 +9,14 @@ start with that run's report and console output. A scan setup, advisory feed or
 compilation failure needs build diagnosis before remediation. For each blocking
 finding, record the CVE, artifact, resolved version and failing run.
 
+Jenkins publishes a GitHub check with CVE IDs and package coordinates when the
+dependency-check stage fails and a fresh report contains unsuppressed CVEs.
+The [remediation workflow](.github/workflows/jenkins-cve-remediation.yml) matches
+that check to the failed Jenkins build and runs the bundled Juror skill. It
+requires an `OPENAI_API_KEY` Actions secret and starts receiving status events
+once the workflow is on `master`. Review the report and candidate patch in
+the `jenkins-cve-remediation` artifact before applying them or rerunning Jenkins.
+
 1. Check the advisory's affected and fixed versions. For a transitive dependency,
    identify which dependency path selected it. Use the actual affected
    configuration, such as `testRuntimeClasspath`.
