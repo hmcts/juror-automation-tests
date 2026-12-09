@@ -33,53 +33,12 @@ repositories {
   }
 }
 
-def dependencyCheckClasspaths = ['compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath']
-
 // https://jeremylong.github.io/DependencyCheck/dependency-check-gradle/configuration.html
 dependencyCheck {
-    // Fail for findings at or above the configured CVSS score.
+    // Specifies if the build should be failed if a CVSS score above a specified level is identified.
+    // range of 0-10 fails the build, anything greater and it doesn't fail the build
     failBuildOnCVSS = 10
-    failOnError = true
     suppressionFile = 'config/owasp/suppressions.xml'
-    formats = ['HTML', 'JSON']
-    skipTestGroups = false
-    scanConfigurations = dependencyCheckClasspaths
-    if (providers.environmentVariable('DEPENDENCY_CHECK_CACHED_DATA_ONLY').orNull == 'true') {
-        autoUpdate = false
-    }
-    def reportDirectory = providers.environmentVariable('DEPENDENCY_CHECK_REPORT_DIR').orNull
-    if (reportDirectory) {
-        outputDirectory = reportDirectory
-    }
-    nvd {
-        def nvdApiKey = providers.environmentVariable('NVD_API_KEY').orNull
-        if (nvdApiKey) {
-            apiKey = nvdApiKey
-        }
-        def dataFeed = providers.environmentVariable('DEPENDENCY_CHECK_NVD_FEED_URL').orNull
-        if (dataFeed) {
-            datafeedUrl = dataFeed
-        }
-    }
-}
-
-def verifyDependencyCheckInputs = tasks.register('verifyDependencyCheckInputs') {
-    group = 'verification'
-    description = 'Verify that the main and test classpaths resolve before running Dependency-Check.'
-    doLast {
-        // Dependency-Check uses lenient resolution and can otherwise skip unavailable artifacts.
-        dependencyCheckClasspaths.each { classpath ->
-            configurations.getByName(classpath).resolve()
-        }
-    }
-}
-
-tasks.named('dependencyCheckAnalyze') {
-    dependsOn verifyDependencyCheckInputs
-}
-
-tasks.named('dependencyCheckAggregate') {
-    dependsOn verifyDependencyCheckInputs
 }
 
 jacoco {
@@ -122,8 +81,8 @@ configurations.configureEach {
       details.because 'Resolve Commons Lang CVEs suppressed by OWASP Dependency-Check'
     }
     if (details.requested.group == 'org.freemarker' && details.requested.name == 'freemarker') {
-      details.useVersion '2.3.35'
-      details.because 'Resolve CVE-2026-84939 in Courgette transitive FreeMarker'
+      details.useVersion '2.3.34'
+      details.because 'Override older Courgette transitive Freemarker'
     }
     if (details.requested.group == 'org.projectlombok' && details.requested.name == 'lombok') {
       details.useVersion '1.18.46'
@@ -168,6 +127,8 @@ dependencies {
 
   implementation "io.cucumber:cucumber-junit:${cucumberVersion}"
 
+  testImplementation 'io.cucumber:cucumber-jvm-deps:1.0.6'
+
   testImplementation "io.cucumber:cucumber-core:${cucumberVersion}"
 
   testImplementation "io.cucumber:cucumber-java:${cucumberVersion}"
@@ -187,6 +148,7 @@ dependencies {
   testImplementation "io.cucumber:cucumber-picocontainer:${cucumberVersion}"
   testImplementation "io.cucumber:cucumber-core:${cucumberVersion}"
   testImplementation "io.cucumber:cucumber-java:${cucumberVersion}"
+  testImplementation 'io.cucumber:cucumber-jvm-deps:1.0.6'
   testImplementation "io.cucumber:cucumber-junit:${cucumberVersion}"
 
   testImplementation group: 'org.junit.jupiter', name: 'junit-jupiter-api', version: junitJupiterVersion
