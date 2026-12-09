@@ -48,13 +48,13 @@ def scan_findings(status, log, report):
     return findings
 
 
-def evidence_pairs(path):
+def evidence_coordinates(path):
     evidence = json.loads(path.read_text(encoding="utf-8"))
     findings = evidence["findings"]
     if evidence["threshold"] != 0 or not isinstance(findings, list) or not findings:
         raise ValueError("The original Jenkins evidence must contain findings at threshold 0.")
     return {
-        (item["cve"], item["package"]) for item in findings
+        (item["cve"], item["package"].rsplit("@", 1)[0]) for item in findings
         if CVE.fullmatch(item["cve"]) and item["package"] and MAVEN_PACKAGE.fullmatch(item["package"])
     }
 
@@ -120,7 +120,12 @@ def main():
         if args.command == "classify":
             print("blocking-findings" if findings else "passed")
         else:
-            added = scoped_suppressions(args.suppressions, findings & evidence_pairs(args.evidence))
+            coordinates = evidence_coordinates(args.evidence)
+            still_blocking = {
+                (cve, package) for cve, package in findings
+                if package and (cve, package.rsplit("@", 1)[0]) in coordinates
+            }
+            added = scoped_suppressions(args.suppressions, still_blocking)
             for cve, package in sorted(findings - added, key=lambda item: (item[0], item[1] or "")):
                 scope = f"in {package}" if package else "without a versioned Maven package URL"
                 print(f"Still blocking without a new suppression: {cve!r} {scope}", file=sys.stderr)

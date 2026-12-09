@@ -16,7 +16,8 @@ that check to the failed Jenkins build and runs the bundled Juror skill. It
 requires an `OPENAI_API_KEY` Actions secret and starts receiving status events
 once the workflow is on `master`. Codex drafts one dependency fix. A separate
 runner scans the candidate with the Jenkins scope and threshold, adds expiring
-rules for original CVE/package pairs that still block, and scans again. Review
+rules for original CVE/artifact pairs that still block at the resolved version,
+and scans again. Review
 the reports and candidate patch in the `jenkins-cve-remediation` artifact before
 applying the changes or rerunning Jenkins.
 
