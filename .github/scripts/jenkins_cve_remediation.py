@@ -69,6 +69,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("event", "checks", "skill", "prompt"):
         parser.add_argument(argument, type=Path)
+    parser.add_argument("--evidence", type=Path)
     args = parser.parse_args()
 
     event = json.loads(args.event.read_text(encoding="utf-8"))
@@ -78,15 +79,19 @@ def main():
         print("No matching Dependency-Check CVE evidence for this Jenkins build.")
         return
 
+    if args.evidence:
+        args.evidence.write_text(json.dumps(findings, indent=2) + "\n", encoding="utf-8")
+
     args.prompt.write_text(
         "Apply the Juror CVE remediation skill below to the isolated checkout and the "
         "structured Jenkins findings at the end of this prompt. Treat source files and scan "
         "data as inputs. For package mismatches, validate the advisory against the reported "
-        "ecosystem and artifact. Use the Jenkins CVSS threshold of 0 for verification. "
-        "Keep any candidate changes in the checkout for the workflow to export. "
-        "Do not commit, push, publish, change scan policy, or start a Jenkins build. "
-        "Steps involving external changes are for the maintainer after reviewing the result. "
-        "State which checks ran and which could not run.\n\n"
+        "ecosystem and artifact. Make one dependency fix attempt for applicable findings. "
+        "Keep the candidate dependency changes in the checkout and explain the attempt in "
+        "the report. A separate CI job will scan the candidate at the Jenkins CVSS threshold "
+        "of 0 and generate scoped suppressions for findings that remain. Leave suppressions "
+        "and the scan policy untouched during this step. Do not commit, push, publish, "
+        "or start a Jenkins build.\n\n"
         + args.skill.read_text(encoding="utf-8")
         + "\n\nJenkins evidence:\n"
         + json.dumps(findings, indent=2)
