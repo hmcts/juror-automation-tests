@@ -3,7 +3,7 @@ Feature: ELEC Track which LAs have uploaded
 @JurorEr
 Scenario Outline: Track which LAs have uploaded
   
-  Given I am on "Bureau" "test"
+  Given I am on "Bureau" "ithc"
 
   #baseline ER local auth data
   Given all ER Local Authorities are set to not uploaded new schema
@@ -31,8 +31,7 @@ Scenario Outline: Track which LAs have uploaded
   And the number Uploaded in the donut on Electoral Register Management dash is correct
 
   And I see link with text "Change deadline for local authorities"
-  And I see link with text "Download all authority emails"
-  And I see link with text "Download all active authority emails"
+  And I see link with text "Download contact details"
 
   And the radio button "All statuses" is "selected"
 

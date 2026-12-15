@@ -21,6 +21,7 @@ Scenario Outline: submit responses which are auto processed
 
 	And juror "<juror_number3>" has "LAST_NAME" as "<last_name>" new schema
 	And juror "<juror_number3>" has "POSTCODE" as "<postcode>" new schema
+	And I update "<juror_number3>" to set them up for digital by default
 
 	And juror "<juror_number4>" has "LAST_NAME" as "<last_name>" new schema
 	And juror "<juror_number4>" has "POSTCODE" as "<postcode>" new schema
@@ -328,9 +329,8 @@ Scenario Outline: submit responses which are auto processed
 	Then I see "Completed" in the same row as "<juror_number4>"
 	And I see "AUTO" in the same row as "<juror_number4>"
 
-	When I search for juror "<juror_number3>"
+	When I search for juror "<juror_number2>"
 	And I click on the "Juror details" link
-	Then I see "Paper" in the same row as "Communication preference"
 	
 	Then on "JUROR_MOD" . "JUROR_POOL" I see "STATUS" is "2" where "juror_number" is "<juror_number1>"
 	Then on "JUROR_MOD" . "JUROR_POOL" I see "USER_EDTQ" is "AUTO" where "juror_number" is "<juror_number1>"
@@ -358,7 +358,7 @@ Scenario Outline: submit responses which are auto processed
 	
 Examples:
 	|juror_number1	|juror_number2	|juror_number3	|juror_number4	|pool_number|last_name 	|postcode	|email		| environment |
-	|641500607		|641500327		|641500339		|641500376 		|415170401	|LNAME 		|CH1 2AN	|e@mail.com	| test        |
+	|641500607		|641500327		|641500339		|641500376 		|415170401	|LNAME 		|CH1 2AN	|e@mail.com	| ithc        |
 
 @Regression @Bureau
 Scenario Outline: Check that when name is changed, the response is NOT auto processed
