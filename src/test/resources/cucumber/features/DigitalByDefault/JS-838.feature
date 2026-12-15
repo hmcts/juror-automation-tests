@@ -49,6 +49,7 @@ Feature: JS-838
     And I click on the "Add or change" link
     And the radio button "Paper" is "selected"
     And I check the "Digital" checkbox
+    And I set "Email (optional)" to "test@mail.com"
     And I press the "Save" button
     And I check the "Leave as Lewes (431)" checkbox
     And I press the "Continue" button
